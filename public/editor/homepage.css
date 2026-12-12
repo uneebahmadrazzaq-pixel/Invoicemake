@@ -20,37 +20,10 @@ body:not(.tool-open) .landing-auth-actions .btn { min-width: 126px; }
 .mc-hero-stat { width: fit-content; display: flex; align-items: baseline; gap: 7px; margin-top: 36px; padding: 13px 18px; background: rgba(139,92,246,.08); border: 1px solid rgba(139,92,246,.22); border-radius: 12px; }
 .mc-hero-stat strong { color: #c4b5fd; font-size: 30px; line-height: 1; }
 .mc-hero-stat span { color: #8d89a6; font-size: 13px; font-weight: 650; }
-.mc-flow-visual { min-height: 540px; position: relative; isolation: isolate; display: grid; place-items: center; overflow: hidden; background: radial-gradient(circle at 50% 48%,rgba(124,58,237,.22),transparent 33%),linear-gradient(145deg,rgba(17,24,58,.72),rgba(10,10,24,.94)); border: 1px solid rgba(148,163,255,.18); border-radius: 30px; box-shadow: 0 38px 100px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.05); }
+.mc-flow-visual { min-height: 0; position: relative; isolation: isolate; display: grid; place-items: center; overflow: hidden; background: radial-gradient(circle at 50% 48%,rgba(124,58,237,.22),transparent 33%),linear-gradient(145deg,rgba(17,24,58,.72),rgba(10,10,24,.94)); border: 1px solid rgba(148,163,255,.18); border-radius: 30px; box-shadow: 0 38px 100px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.05); }
 .mc-flow-visual::before { content: ""; position: absolute; inset: 0; z-index: -2; opacity: .28; background-image: linear-gradient(rgba(139,92,246,.17) 1px,transparent 1px),linear-gradient(90deg,rgba(139,92,246,.17) 1px,transparent 1px); background-size: 42px 42px; mask-image: radial-gradient(circle,#000,transparent 75%); }
-.mc-flow-glow { width: 310px; height: 310px; position: absolute; z-index: -1; background: #7c3aed; border-radius: 50%; filter: blur(90px); opacity: .24; animation: mcFlowGlow 5s ease-in-out infinite; }
-.mc-flow-orbit { position: absolute; border: 1px solid rgba(167,139,250,.2); border-radius: 50%; animation: mcOrbit 22s linear infinite; }
-.mc-flow-orbit::before { content: ""; width: 10px; height: 10px; position: absolute; top: 16%; left: 9%; background: #60a5fa; border-radius: 50%; box-shadow: 0 0 22px #60a5fa; }
-.mc-flow-orbit-one { width: 420px; height: 420px; }
-.mc-flow-orbit-two { width: 530px; height: 530px; border-style: dashed; animation-direction: reverse; animation-duration: 30s; }
-.mc-flow-card { position: absolute; display: grid; gap: 5px; padding: 18px; color: #ebe8ff; background: rgba(18,18,42,.82); border: 1px solid rgba(167,139,250,.25); border-radius: 17px; box-shadow: 0 24px 55px rgba(0,0,0,.34); backdrop-filter: blur(14px); }
-.mc-flow-card > i { width: 36px; height: 36px; display: grid; place-items: center; margin-bottom: 5px; color: #a78bfa; background: rgba(139,92,246,.16); border-radius: 10px; }
-.mc-flow-card svg { width: 19px; height: 19px; }
-.mc-flow-card span,.mc-flow-card small { color: #85819e; font-size: 11px; }
-.mc-flow-card strong { font-size: 15px; }
-.mc-flow-source { left: 7%; top: 27%; width: 142px; animation: mcFloat 4.4s ease-in-out infinite; }
-.mc-flow-output { right: 7%; top: 27%; width: 142px; animation: mcFloat 4.4s ease-in-out -2.2s infinite; }
-.mc-flow-engine { width: 250px; min-height: 190px; place-items: center; align-content: center; text-align: center; background: linear-gradient(145deg,rgba(124,58,237,.28),rgba(18,18,42,.94)); border-color: rgba(167,139,250,.48); box-shadow: 0 30px 85px rgba(78,29,186,.36); }
-.mc-flow-logo { width: 58px; height: 58px; display: grid; place-items: center; margin-bottom: 10px; color: #fff !important; background: linear-gradient(135deg,#a855f7,#3b82f6); border: 1px solid rgba(255,255,255,.3); border-radius: 17px; font-size: 18px !important; font-weight: 800; box-shadow: 0 15px 35px rgba(96,165,250,.22); }
-.mc-flow-progress { width: 180px; height: 5px; overflow: hidden; margin-top: 15px; background: rgba(255,255,255,.08); border-radius: 99px; }
-.mc-flow-progress i { display: block; width: 45%; height: 100%; background: linear-gradient(90deg,#8b5cf6,#60a5fa); border-radius: inherit; animation: mcProgress 2.4s ease-in-out infinite; }
-.mc-flow-status { min-width: 300px; position: absolute; left: 50%; bottom: 34px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 13px 16px; transform: translateX(-50%); color: #dcd8ef; background: rgba(11,11,27,.82); border: 1px solid rgba(96,165,250,.2); border-radius: 13px; backdrop-filter: blur(12px); font-size: 11px; }
-.mc-flow-status i { color: #a78bfa; }
-.mc-flow-status svg { width: 16px; height: 16px; }
-.mc-flow-status b { color: #60a5fa; }
-.mc-flow-pulse { width: 8px; height: 8px; position: absolute; top: 43%; background: #a78bfa; border-radius: 50%; box-shadow: 0 0 20px #8b5cf6; }
-.mc-flow-pulse-one { left: 28%; animation: mcTravelRight 2.7s linear infinite; }
-.mc-flow-pulse-two { right: 28%; animation: mcTravelLeft 2.7s linear 1.35s infinite; }
+.mc-flow-visual > img { display: block; width: 100%; height: auto; }
 @keyframes mcFloat { 50% { transform: translateY(-12px); } }
-@keyframes mcOrbit { to { transform: rotate(360deg); } }
-@keyframes mcFlowGlow { 50% { transform: scale(1.18); opacity: .34; } }
-@keyframes mcProgress { 50% { width: 100%; } }
-@keyframes mcTravelRight { from { transform: translateX(-55px); opacity: 0; } 20%,80% { opacity: 1; } to { transform: translateX(82px); opacity: 0; } }
-@keyframes mcTravelLeft { from { transform: translateX(55px); opacity: 0; } 20%,80% { opacity: 1; } to { transform: translateX(-82px); opacity: 0; } }
 
 .mc-home .nexus-section { padding-block: 104px; }
 .mc-home .nexus-section-heading { max-width: 800px; }
@@ -132,7 +105,7 @@ body:not(.tool-open) .landing-auth-actions .btn { min-width: 126px; }
 
 @media (max-width: 1080px) {
   .mc-hero { grid-template-columns: 1fr; min-height: auto; padding-top: 92px; }
-  .mc-flow-visual { width: min(760px,100%); min-height: 520px; }
+  .mc-flow-visual { width: min(760px,100%); min-height: 0; }
   .mc-home .nexus-feature-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .mc-benefit-grid { grid-template-columns: 1fr; }
   .mc-footer { grid-template-columns: 1fr; }
@@ -156,17 +129,11 @@ body:not(.tool-open) .landing-auth-actions .btn { min-width: 126px; }
   .mc-testimonial > p { font-size: 18px; }
   .mc-contact { grid-template-columns: 1fr; margin-block: 54px; padding: 32px 24px; }
   .mc-contact .btn { width: 100%; }
-  .mc-flow-visual { min-height: 470px; }
-  .mc-flow-source { left: 4%; top: 18%; }
-  .mc-flow-output { right: 4%; top: 18%; }
-  .mc-flow-engine { top: 46%; width: 230px; }
-  .mc-flow-orbit-one { width: 330px; height: 330px; }
-  .mc-flow-orbit-two { width: 430px; height: 430px; }
-  .mc-flow-status { min-width: 0; width: calc(100% - 36px); bottom: 20px; }
+  .mc-flow-visual { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mc-template-track { animation: none; flex-wrap: wrap; justify-content: center; width: auto; padding-inline: 16px; }
   .mc-template-track .mc-template-card:nth-child(n+7) { display: none; }
-  .mc-flow-glow,.mc-flow-orbit,.mc-flow-card,.mc-flow-progress i,.mc-flow-pulse,.mc-template-card::after { animation: none !important; }
+  .mc-template-card::after { animation: none !important; }
   .reveal-item,.mc-testimonial,.mc-feature-card,.mc-template-card,.mc-home .btn { transition: none !important; transform: none !important; }
 }

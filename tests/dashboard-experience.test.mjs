@@ -112,7 +112,7 @@ test("invoice activity graph renders real invoice data without invalid geometry"
 test("dashboard and invoice builder polish remains wired", () => {
   assert.doesNotMatch(html, /âŒ•/);
   assert.match(html, /data-lucide="search"/);
-  assert.match(html, /styles\.css\?v=20260926-all-templates-v35/);
+  assert.match(html, /styles\.css\?v=20261024-ideal-trading-address-v68/);
   assert.doesNotMatch(html, /class="dashboard-motion-strip"/);
   assert.doesNotMatch(html, /<th scope="col">Status<\/th>/);
   assert.doesNotMatch(html, /<th scope="col">Total<\/th>/);
@@ -181,4 +181,10 @@ test("saved invoice directory uses a compact themed design", () => {
   assert.match(styles, /#saved \.saved-invoice-table[\s\S]*?overflow: visible/);
   assert.doesNotMatch(styles, /#saved \.saved-invoice-row \{[\s\S]*?min-width: 1080px/);
   assert.match(styles, /Dashboard refresh:[\s\S]*?\.dashboard-insights-grid \{ grid-template-columns: minmax\(0,1\.45fr\) minmax\(320px,\.75fr\)/);
+});
+
+test("homepage invoice illustration supports reduced motion", () => {
+  assert.match(html, /src="\.\/invoice-flow\.svg"[^>]+alt="Smart Invoice Engine/);
+  const art = fs.readFileSync(path.join(root, "public/editor/invoice-flow.svg"), "utf8");
+  assert.match(art, /@media \(prefers-reduced-motion:no-preference\)\s*\{[^@]+animation:draw/);
 });
