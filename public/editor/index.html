@@ -51,7 +51,7 @@
     <link rel="stylesheet" href="./dashboard-light.css?v=20261021-costco-usa-full-update-v21" />
     <link rel="stylesheet" href="./cloud/cloud.css?v=20261024-user-activity-v25" />
     <link rel="stylesheet" href="./ui-font-inter.css?v=20260813-ui-inter" />
-    <link rel="stylesheet" href="./homepage.css?v=20261212-invoice-flow" />
+    <link rel="stylesheet" href="./homepage.css?v=library-1" />
     <link rel="stylesheet" href="./invoice-studio-brand.css?v=20260915-larger-logo-v4" />
     <link rel="stylesheet" href="./auto-data-cleaner.css?v=20260916-data-cleaning-redesign-v14" />
     <link rel="stylesheet" href="./walmart-source.css?v=20260901-walmart-print-time-live" />
@@ -113,8 +113,18 @@
           </section>
 
           <section class="nexus-section mc-template-showcase" id="integrations">
-            <div class="nexus-section-heading reveal-item"><span>Template library</span><h2>Explore Our Invoice Template Collection</h2><p>A growing set of supplier-focused formats, presented as reusable text-based template cards.</p></div>
-            <div class="mc-template-marquee" aria-label="Available invoice templates"><div class="mc-template-track" id="templateMarquee"></div></div>
+            <div class="library-head">
+              <div>
+                <span>Template library</span>
+                <h2>Invoice templates</h2>
+                <p>Browse a selection of supplier layouts.</p>
+              </div>
+              <div class="library-actions">
+                <button type="button" aria-controls="templateMarquee" aria-label="Previous template" disabled>&#8592;</button>
+                <button type="button" aria-controls="templateMarquee" aria-label="Next template">&#8594;</button>
+              </div>
+            </div>
+            <div class="mc-template-track" id="templateMarquee" role="region" tabindex="0" aria-label="Featured invoice templates"></div>
           </section>
 
           <section class="nexus-section nexus-alt" id="pricing">
@@ -2116,7 +2126,7 @@
     <script src="../vendor/jspdf.umd.min.js"></script>
     <script src="../vendor/xlsx.full.min.js"></script>
     <script src="../vendor/lucide.min.js"></script>
-    <script src="./homepage.js?v=20260813-mc011-refined"></script>
+    <script src="./homepage.js?v=library-1"></script>
     <script src="./ui-select.js?v=20260908-native-outcome-v2"></script>
     <script src="./app.js?v=20261107-pdf-editor-v60"></script>
     <script src="./bank-statement.js?v=20261107-v8"></script>

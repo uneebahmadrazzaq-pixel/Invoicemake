@@ -59,8 +59,44 @@
 
   benefitGrid.innerHTML = benefits.map((item) => `<article class="mc-benefit reveal-item"><span>${icon(item.icon)}</span><h3>${item.title}</h3></article>`).join("");
   featureGrid.innerHTML = features.map(([name, title, copy]) => `<article class="nexus-card mc-feature-card reveal-item"><i>${icon(name)}</i><h3>${title}</h3><p>${copy}</p></article>`).join("");
-  const supplierCards = suppliers.map((name, index) => `<article class="mc-template-card"><span>${String(index + 1).padStart(2, "0")}</span><strong>${name}</strong><small>Invoice template</small></article>`).join("");
-  templateMarquee.innerHTML = supplierCards + supplierCards;
+  const accents = ["#ac92ff", "#59d8c3", "#ffac78", "#79baff", "#fa96c3", "#c4dd77"];
+  templateMarquee.innerHTML = suppliers.map((name, index) => {
+    const style = index % 3;
+    return `<article class="mc-template-card" style="--accent:${accents[index]}">
+      <div class="library-art" aria-hidden="true">
+        <svg viewBox="0 0 240 245" fill="#b8bfd3">
+          <rect width="240" height="245" rx="9" fill="#fafaff"/>
+          ${style === 1 ? '<path fill="currentColor" d="M0 0h240v61H0z"/>' : ""}
+          <g fill="#24243e" font-family="Arial,sans-serif" font-weight="bold">
+            <text x="20" y="39" font-size="18">${name}</text>
+            <text x="220" y="38" text-anchor="end" font-size="10" letter-spacing="1">INVOICE</text>
+          </g>
+          <path d="M20 61h200" stroke="currentColor" stroke-width="3"/>
+          <path d="M20 78h59v5H20zM20 89h85v4H20zM20 99h71v4H20zM158 78h62v5h-62zM179 89h41v4h-41z"/>
+          <rect x="20" y="118" width="200" height="18" rx="2" fill="${style === 2 ? "#292b41" : "currentColor"}"/>
+          ${[151,170,189].map((y,i) => `<path transform="translate(20 ${y})" d="M0 0h${82-i*12}v5H0zM120 0h12v5h-12zM165 0h35v5h-35z"/>`).join("")}
+          <path d="M20 207h200" stroke="#d5d9e6"/>
+          <rect x="148" y="217" width="72" height="12" rx="3" fill="currentColor"/>
+        </svg>
+      </div>
+      <h3>${name}<span aria-hidden="true">0${index+1}</span></h3>
+    </article>`;
+  }).join("");
+  const [previous, next] = document.querySelectorAll(".library-actions button");
+  function syncLibrary() {
+    previous.disabled = templateMarquee.scrollLeft <= 1;
+    next.disabled = templateMarquee.scrollLeft + templateMarquee.clientWidth >= templateMarquee.scrollWidth - 1;
+  }
+  function moveLibrary(direction) {
+    const [first, second] = templateMarquee.children;
+    templateMarquee.scrollBy({ left: direction * (second.offsetLeft - first.offsetLeft) });
+  }
+  previous.onclick = () => moveLibrary(-1);
+  next.onclick = () => moveLibrary(1);
+  templateMarquee.addEventListener("scroll", syncLibrary, { passive: true });
+  if ("ResizeObserver" in window) new ResizeObserver(syncLibrary).observe(templateMarquee);
+  else window.addEventListener("resize", syncLibrary);
+  syncLibrary();
   pricingGrid.innerHTML = packages.map((plan) => {
     const message = encodeURIComponent(`Hello, I would like to get access to the Smart Invoices ${plan.name.replace(" Package", "")} package. Please share the complete details.`);
     return `<article class="nexus-price-card mc-price-card${plan.featured ? " is-featured" : ""} reveal-item">${plan.badge ? `<b>${plan.badge}</b>` : ""}<span>${plan.name}</span><h3>${plan.price}</h3><ul>${plan.features.map((item) => `<li>${item}</li>`).join("")}</ul><a class="btn ${plan.featured ? "primary" : "ghost"} link-btn" href="https://wa.me/923204067479?text=${message}" target="_blank" rel="noopener noreferrer">${plan.button}</a></article>`;
