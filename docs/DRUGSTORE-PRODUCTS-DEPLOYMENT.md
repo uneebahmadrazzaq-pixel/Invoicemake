@@ -27,7 +27,7 @@ Run:
 pnpm run build
 ```
 
-The included `netlify.toml` contains the Netlify build and routing configuration. Connect the repository to Netlify or upload the complete source folder through your normal deployment workflow.
+Run `pnpm run pages:build` and the relevant tests. Push validated source to `origin/main`, then publish the contents of `public/` at the root of `origin/gh-pages` following AGENTS.md.
 
 ## Use the template
 

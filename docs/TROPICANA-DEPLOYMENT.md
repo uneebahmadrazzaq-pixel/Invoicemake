@@ -21,7 +21,7 @@ For a Git-based Netlify deployment, push the complete package to a repository an
 
 ## Any static web host
 
-Upload everything inside the `public` folder to the host's public web directory. The application is static HTML, CSS and JavaScript, so it works on Netlify, Cloudflare Pages, GitHub Pages, cPanel and similar hosting.
+Upload everything inside the `public` folder to the host's public web directory. The application is static HTML, CSS and JavaScript, so it works on Cloudflare Pages, GitHub Pages, cPanel and similar hosting.
 
 ## Local preview
 

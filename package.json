@@ -7,7 +7,7 @@
   },
   "scripts": {
     "build:cloud": "node scripts/build-cloud-client.mjs",
-    "netlify:build": "node scripts/netlify-build.mjs",
+    "pages:build": "node scripts/pages-build.mjs",
     "supabase:start": "supabase start",
     "supabase:db:push": "supabase db push",
     "dev": "vinext dev",

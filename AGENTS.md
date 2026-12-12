@@ -1,18 +1,11 @@
-# Project publishing workflow
+# GitHub Pages publishing workflow
 
-The project owner has authorized automatic publishing of completed website changes to the GitHub `main` branch so the connected Netlify site can deploy them.
+The owner authorizes automatic publishing of completed website changes to GitHub Pages at www.invoicemakertool.online.
 
-After completing a requested website change:
+1. Use the clean checkout of uneebahmadrazzaq-pixel/Invoicemake on main. Fetch origin/main and origin/gh-pages explicitly and synchronize safely before editing.
+2. Run pnpm run pages:build, node --test tests/github-pages-entry.test.mjs and relevant tests. Review generated files and stage only requested changes, including the corresponding public output.
+3. Commit and push validated source to origin/main without a pull request unless the owner requests otherwise.
+4. Publish the committed public tree at the root of origin/gh-pages. Compare origin/gh-pages with HEAD:public first. Preserve CNAME, .nojekyll and unrelated remote files. If the only differences are intended changes, use git commit-tree HEAD:public -p origin/gh-pages with a descriptive message and push the resulting commit to refs/heads/gh-pages. Skip identical trees.
+5. Verify the live domain and changed assets after deployment. Report any deployment or certificate issues.
 
-1. Run the relevant automated tests and production build.
-2. Stage only the files changed for the current request. Never stage unrelated user changes.
-3. Commit with a concise description of the completed change.
-4. Synchronize safely with `origin/main`; do not overwrite remote work or force-push.
-5. Push the validated commit directly to `origin/main` without opening a pull request, unless the user explicitly requests a branch or pull request.
-6. If validation fails, authentication is unavailable, the working tree contains ambiguous unrelated changes, or the remote cannot be synchronized safely, do not publish. Explain the blocker to the user.
-
-GitHub `origin` is the source used for automatic Netlify production deployments. The `codex-hosting` remote is separate and must not be used for this GitHub/Netlify workflow.
-
-## Master website source
-
-This project is the canonical master website. Template work completed in separate folders or worktrees (for example Jellycat, Clearance King, or other supplier templates) must be integrated into this project and published to `origin/main` without removing other completed features. The public preview must be refreshed from the complete `public` directory on the latest validated `origin/main`, and preview links must include a new cache-busting version value.
+Never force-push or use codex-hosting. Stop publication and explain if validation fails, credentials are unavailable, unrelated changes are ambiguous or synchronization is unsafe.

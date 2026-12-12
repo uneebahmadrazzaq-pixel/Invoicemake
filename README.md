@@ -91,21 +91,10 @@ actions tied to the current ChatGPT user. Leave public content anonymous.
 - `npm run build`: verify the vinext build output
 - `npm test`: build the starter and verify its rendered loading skeleton
 
-## Netlify Deployment
+## GitHub Pages deployment
 
-This repository includes a root-level `netlify.toml`. Netlify should use:
+Run `pnpm run pages:build` and the relevant tests. Push validated source to `origin/main`, then publish the contents of `public/` at the root of `origin/gh-pages` following AGENTS.md. Keep CNAME and .nojekyll in the published root. The custom domain is www.invoicemakertool.online.
 
-- Build command: leave blank
-- Publish directory: `public`
-
-To deploy from Git, import the repository in Netlify and keep the detected
-settings. To deploy manually, upload the contents of the `public` directory.
-The root URL is rewritten to the complete invoice website, and spreadsheet
-processing remains local in the visitor's browser.
-
-Do not upload the repository root in a Netlify Drop deployment. It contains the
-development Next.js shell and may trigger Netlify's Next.js build plugin. Use
-the prepared static upload package or upload only the `public` directory.
 - `npm run db:generate`: generate Drizzle migrations after schema changes
 
 ## Learn More
@@ -121,8 +110,8 @@ Invoice Studio keeps its existing browser editor and invoice templates, while Su
 3. Enable Email/Password authentication. Enable Google only if the existing Google button should be available.
 4. Set the Auth Site URL to `https://www.invoicemakertool.online/editor/index.html` and add the production and local editor URLs to the redirect allow list.
 5. For code-based signup confirmation, update the Supabase **Confirm signup** email template to show `{{ .Token }}`. The standard confirmation link also works.
-6. The connected project URL and public publishable key are built in for static hosting. Netlify may override them with `SUPABASE_URL` and `SUPABASE_ANON_KEY` when rotating projects or keys.
-7. Deploy. Netlify runs `pnpm run build:cloud` and publishes the existing `public` editor.
+6. The connected project URL and public publishable key are built in for static hosting. The local build can override them with `SUPABASE_URL` and `SUPABASE_ANON_KEY` when rotating projects or keys.
+7. Follow the GitHub Pages deployment steps above.
 
 Existing Convex profiles and saved editor data are staged by email. An existing user should register in Supabase with the same email address; the account's role, access settings, and current saved data are restored automatically. Clerk passwords cannot be exported, so each existing user must create a Supabase password or use Google sign-in. New accounts remain pending until an administrator activates them and assigns template and feature access in **Admin Control Panel**.
 

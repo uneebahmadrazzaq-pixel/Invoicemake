@@ -13,7 +13,7 @@ Security advisors flag the three deliberately authenticated-callable SECURITY DE
 1. Review and apply `supabase/migrations/20261024071713_invoice_download_activity.sql` once; it is already applied to production. For other projects, use the normal backup procedure first. This additive migration adds customer/download tables, an owner-bound download RPC, an administrator report RPC, and protected deletion preflight. Existing customer IDs are backfilled; old downloads cannot be reconstructed.
 2. Deploy `supabase/functions/admin-delete-user/index.ts` to the existing project. It uses the same server-provided `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` conventions as `login-access`. Never place the service-role key in browser code or Git.
 3. Verify RPCs through a test account: a normal user must not read admin reports or authorize deletion; unsaved, edited, wrong-owner and disallowed-template snapshots must be rejected. Deletion must reject self/admin targets and a mismatched confirmation email. Do not delete a real account as a smoke test without a specifically authorized target.
-4. Run `pnpm netlify:build`, `pnpm exec tsc --noEmit`, and the relevant tests. Publish the validated commit to `origin/main`, safely synchronized with remote work, then refresh the actual site's full static `public` output and wait for deployment success. Do not use `codex-hosting` for this workflow.
+4. Run `pnpm run pages:build`, `pnpm exec tsc --noEmit`, and the relevant tests. Publish the validated commit to `origin/main`, safely synchronized with remote work, then refresh the actual site's full static `public` output and wait for deployment success. Do not use `codex-hosting` for this workflow.
 
 ## Behaviour
 

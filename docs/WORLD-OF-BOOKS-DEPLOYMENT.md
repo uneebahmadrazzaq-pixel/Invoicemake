@@ -2,11 +2,9 @@
 
 This package contains the static MC011 invoice editor with the editable World of Books paid invoice template.
 
-## Netlify
+## GitHub Pages
 
-1. Extract the ZIP file.
-2. In Netlify, create a site from the extracted folder or drag the folder into Netlify Drop.
-3. Keep the included `netlify.toml`; it publishes the `public` directory and opens the invoice editor automatically.
+Run `pnpm run pages:build` and the relevant tests. Push validated source to `origin/main`, then publish the contents of `public/` at the root of `origin/gh-pages` following AGENTS.md.
 
 ## Other static hosting
 
