@@ -116,3 +116,69 @@ test('download request IDs also work on the existing HTTP site without crypto.ra
   context.crypto={getRandomValues:bytes=>bytes.fill(12)};
   assert.match(context.invoiceDownloadRequestId(),/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
 });
+
+function batchSetup() {
+  const env = setup();
+  const {state,context} = env;
+  state.bulkInvoiceGroups = Array.from({length:20}, (_, i) => ({
+    invoiceId:'bulk-'+i, meta:{invoiceNumber:String(i)}, rows:Array(5).fill({qty:1,unit:10})
+  }));
+  context.buildBulkInvoices = () => state.bulkInvoiceGroups.map(g => ({...state.current,id:g.invoiceId,items:g.rows}));
+  context.setTimeout = callback => callback();
+  vm.runInContext(slice('function persist(', 'function seedDefaultInvoice('), context);
+  vm.runInContext(slice('async function generateBulkInvoices(', 'function downloadSampleCsv('), context);
+  return env;
+}
+
+test('20 invoices and their download markers save together even when local storage is full', async () => {
+  const {context} = batchSetup();
+  const writes = [];
+  context.window.InvoiceCloud = {currentUser:{},saveStorage:async (_,data)=>{writes.push(data)}};
+  context.localStorage.setItem = () => {throw new Error('QuotaExceededError')};
+  await context.generateBulkInvoices();
+  assert.equal(writes.length,1);
+  assert.equal(writes[0].invoices.length,20);
+  assert.ok(writes[0].bulkInvoiceGroups.every(g=>g.savedInvoiceId===g.invoiceId && g.savedInputSignature));
+  assert.equal(context.savedBulkDownloadInvoices().length,20);
+});
+
+test('temporary network error retries once and a render error cannot undo a confirmed save', async () => {
+  const {context,messages} = batchSetup();
+  let calls = 0;
+  context.window.InvoiceCloud = {currentUser:{},saveStorage:async ()=>{if(++calls===1) throw Error('Failed to fetch')}};
+  context.renderClients = () => {throw Error('render')};
+  await context.generateBulkInvoices();
+  assert.equal(calls,2);
+  assert.match(messages.at(-1),/saved to your account/);
+  assert.equal(context.savedBulkDownloadInvoices().length,20);
+});
+
+test('account rejection keeps the draft and blocks bulk downloads', async () => {
+  const {state,context,messages} = batchSetup();
+  context.window.InvoiceCloud = {currentUser:{},saveStorage:async ()=>{throw Error('JWT expired')}};
+  await context.generateBulkInvoices();
+  assert.equal(state.invoices.length,0);
+  assert.equal(state.bulkInvoiceGroups.length,20);
+  assert.match(messages.at(-1),/sign in/);
+  assert.equal(context.savedBulkDownloadInvoices().length,0);
+});
+
+test('autosave during a bulk upload retains the confirmed batch and the newer draft', async () => {
+  const {state,context} = batchSetup();
+  const writes = [];
+  let finish;
+  context.window.InvoiceCloud = {currentUser:{},saveStorage:(_,data,template,immediate)=>{
+    writes.push(data);
+    if (immediate) return new Promise(resolve=>finish=resolve);
+  }};
+  const saving = context.generateBulkInvoices();
+  state.bulkInvoiceGroups[0].meta.invoiceNumber = 'edited';
+  context.persist();
+  assert.equal(writes.length,1);
+  finish();
+  await saving;
+  assert.equal(writes.length,2);
+  assert.equal(writes[1].invoices.length,20);
+  assert.equal(writes[1].bulkInvoiceGroups[0].meta.invoiceNumber,'edited');
+  assert.equal(context.savedBulkDownloadInvoices().length,0);
+});

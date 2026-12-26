@@ -1466,10 +1466,30 @@ function normalizeState() {
 }
 
 function persist(options = {}) {
-  const storedState = cloneInvoice(state);
+  if (persist.bulkPending && !options.immediateCloud) {
+    persist.bulkDirty = true;
+    return;
+  }
+  const storedState = cloneInvoice(options.bulkSnapshot ?? state);
   Object.values(storedState.templateAssets || {}).forEach((asset) => {
     delete asset.dataUrl;
   });
+  if (options.bulkSnapshot) {
+    // Keep pending invoices out of the local cache until the account confirms them.
+    const cloud = window.InvoiceCloud;
+    const owner = cloud?.currentUser;
+    const upload = () => cloud?.saveStorage(storageKey, storedState, storedState.current?.templateId, true);
+    const pending = upload();
+    if (!pending) throw new Error("Sign in before saving invoices.");
+    return pending.catch(async error => {
+      if (!owner || !/fetch|network|timeout|timed out/i.test(error?.message || "")) throw error;
+      await new Promise(resolve => setTimeout(resolve, 600));
+      if (cloud.currentUser !== owner || window.InvoiceCloud !== cloud) throw error;
+      const retry = upload();
+      if (!retry) throw error;
+      await retry;
+    });
+  }
   localStorage.setItem(storageKey, JSON.stringify(storedState));
   const cloudSave = window.InvoiceCloud?.saveStorage(
     storageKey,
@@ -11845,40 +11865,66 @@ async function generateBulkInvoices() {
   const invoices = buildBulkInvoices({ showErrors: true });
   if (!invoices.length) return;
   invoiceSaveInProgress = true;
-  const previousInvoices = cloneInvoice(state.invoices);
-  const savingGroups = state.bulkInvoiceGroups.map(group => ({group, signature:bulkDownloadInputSignature(group), savedInvoiceId:group.savedInvoiceId, savedInputSignature:group.savedInputSignature}));
+  const groups = state.bulkInvoiceGroups.map(group => ({
+    group, id:group.invoiceId, signature:bulkDownloadInputSignature(group)
+  }));
   const saveButtons = [els.generateBulk, els.bulkSaveAll].filter(Boolean);
   saveButtons.forEach(button => {button.disabled=true;button.setAttribute("aria-busy", "true");});
   showInvoiceSaveNotice("Saving all invoices…", "working");
-  invoices.forEach(invoice => {
-    const index = state.invoices.findIndex(saved => saved.id === invoice.id);
-    if (index >= 0) state.invoices[index] = invoice;
-    else state.invoices.unshift(invoice);
-  });
-  updateInvoiceDownloadAvailability();
+  let confirmed = false;
   try {
-    const saved = persist({ immediateCloud: true });
+    const mergeBatch = list => {
+      const merged = list.slice();
+      for (const invoice of invoices) {
+        const index = merged.findIndex(saved => saved.id === invoice.id);
+        if (index >= 0) merged[index] = invoice;
+        else merged.unshift(invoice);
+      }
+      return merged;
+    };
+    const bulkSnapshot = {
+      ...state, invoices:mergeBatch(state.invoices),
+      bulkInvoiceGroups:groups.map(({group,id,signature}) =>
+        ({...group, savedInvoiceId:id, savedInputSignature:signature}))
+    };
+    persist.bulkPending = true;
+    const saved = persist({ immediateCloud:true, bulkSnapshot });
     if (!saved) throw new Error("Sign in before saving invoices.");
     await saved;
-    savingGroups.forEach(record => {
-      if (!state.bulkInvoiceGroups.includes(record.group)) return;
-      record.group.savedInvoiceId = record.group.invoiceId;
-      record.group.savedInputSignature = record.signature;
+    confirmed = true;
+    state.invoices = mergeBatch(state.invoices);
+    groups.forEach(({group,id,signature}) => {
+      if (!state.bulkInvoiceGroups.includes(group) || group.invoiceId !== id) return;
+      group.savedInvoiceId = id;
+      group.savedInputSignature = signature;
     });
-    await persist({ immediateCloud: true });
+    let cached = true;
+    try {
+      const cache = cloneInvoice(state);
+      Object.values(cache.templateAssets || {}).forEach(asset => { delete asset.dataUrl; });
+      localStorage.setItem(storageKey, JSON.stringify(cache));
+    } catch { cached = false; }
     renderSavedInvoices(); renderClients(); renderBulkInvoiceForms(); updateMetrics();
-    showInvoiceSaveNotice("All invoices saved. Bulk downloads are now available.", "success");
+    const edited = state.bulkInvoiceGroups.length !== groups.length ||
+      groups.some(({group,signature}) => !state.bulkInvoiceGroups.includes(group) || bulkDownloadInputSignature(group) !== signature);
+    showInvoiceSaveNotice(edited ? "Batch saved. Save your latest edits before downloading." :
+      cached ? "All invoices saved. Bulk downloads are now available." :
+      "Saved to your account. Browser storage is unavailable. You can download now.", "success");
   } catch (error) {
-    state.invoices = previousInvoices;
-    savingGroups.forEach(record => {
-      if (!state.bulkInvoiceGroups.includes(record.group)) return;
-      record.group.savedInvoiceId = record.savedInvoiceId;
-      record.group.savedInputSignature = record.savedInputSignature;
-    });
-    localStorage.setItem(storageKey, JSON.stringify(state));
-    showInvoiceSaveNotice("Invoices could not be saved to your account. Please try saving again.", "error");
+    console.error("Bulk invoice save", error?.code || error?.name);
+    const reason = error?.message || "";
+    const message = confirmed ? "Invoices saved to your account. Refresh to reload the saved list." :
+      /sign in|session|jwt|account changed/i.test(reason) || error?.code === "42501" ? "Save failed. Check account access and sign in again." :
+      /network|fetch|timeout|timed out/i.test(reason) ? "Save failed. Check your connection and select Save All Invoices again." :
+      "Could not confirm the account save. Your entries are still here. Try Save All Invoices again.";
+    showInvoiceSaveNotice(message, "error");
   } finally {
     invoiceSaveInProgress = false;
+    persist.bulkPending = false;
+    if (persist.bulkDirty) {
+      persist.bulkDirty = false;
+      try { persist(); } catch { showInvoiceSaveNotice("Recent edits could not be saved. Save again before leaving.", "error"); }
+    }
     saveButtons.forEach(button => {button.disabled=false;button.removeAttribute("aria-busy");});
     updateInvoiceDownloadAvailability();
   }
