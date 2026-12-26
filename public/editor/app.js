@@ -1490,7 +1490,13 @@ function persist(options = {}) {
       await retry;
     });
   }
-  localStorage.setItem(storageKey, JSON.stringify(storedState));
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(storedState));
+  } catch (error) {
+    // A large bulk draft can exceed the browser quota. Keep the account write available.
+    if (!state.bulkInvoiceGroups?.length || options.immediateCloud ||
+        !["QuotaExceededError", "SecurityError"].includes(error?.name)) throw error;
+  }
   const cloudSave = window.InvoiceCloud?.saveStorage(
     storageKey,
     storedState,
@@ -10578,7 +10584,7 @@ function syncBulkDetailsFromCurrent() {
   }
 }
 
-function syncBulkDetailsToCurrent(event) {
+function syncBulkDetailsToCurrent(event, { saveDraft = true } = {}) {
   if (!els.bulkCardType) return;
   state.current.templateId = els.bulkTemplateSelect.value || state.current.templateId;
   state.current.cardType = els.bulkCardType.value || state.current.cardType;
@@ -10595,7 +10601,7 @@ function syncBulkDetailsToCurrent(event) {
     renderBulkInvoiceForms();
   }
   syncBulkDetailsFromCurrent();
-  persist();
+  if (saveDraft) persist();
 }
 
 function setBuilderStage(targetView, stage) {
@@ -11578,9 +11584,8 @@ function applyBulkFieldList(fieldKey, { quiet = false } = {}) {
     state.bulkInvoiceGroups[index].meta[fieldKey] = normalizedValue;
     applied += 1;
   });
-  renderBulkInvoiceForms();
-  persist();
   if (!quiet) {
+    if (applied) finishBulkListChanges(applied);
     const button = els.bulkBatchFieldGrid.querySelector(`[data-apply-bulk-list="${fieldKey}"]`);
     if (button) {
       const original = button.textContent;
@@ -11591,12 +11596,26 @@ function applyBulkFieldList(fieldKey, { quiet = false } = {}) {
   return applied;
 }
 
+function finishBulkListChanges(applied) {
+  try {
+    renderBulkInvoiceForms();
+    persist();
+    showInvoiceSaveNotice(`Applied ${applied} values. Select Save All Invoices to confirm this batch.`, "success");
+  } catch (error) {
+    console.error("Bulk list update", error?.name);
+    showInvoiceSaveNotice("Could not refresh the invoice fields. Check your entries before saving.", "error");
+  }
+}
+
 function applyAllBulkFieldLists() {
   const fields = getBulkInvoiceFieldDefinitions(els.bulkTemplateSelect.value || state.current.templateId);
   const applied = fields.reduce((total, field) => total + applyBulkFieldList(field.key, { quiet: true }), 0);
-  const original = els.bulkApplyAllLists.textContent;
-  els.bulkApplyAllLists.textContent = applied ? `${applied} values applied` : "Paste values before applying";
-  setTimeout(() => { els.bulkApplyAllLists.textContent = original; }, 1600);
+  if (applied) finishBulkListChanges(applied);
+  else showInvoiceSaveNotice("Paste a list with one valid value per invoice.", "error");
+  const button = els.bulkApplyAllLists;
+  button.textContent = applied ? `${applied} values applied` : "No valid values found";
+  window.clearTimeout?.(applyAllBulkFieldLists.resetTimer);
+  applyAllBulkFieldLists.resetTimer = setTimeout(() => { button.textContent = "Apply All Lists"; }, 2500);
 }
 
 function handleBulkInvoiceFieldInput(event) {
@@ -11708,7 +11727,7 @@ function bulkRowToItem(row) {
 
 function buildBulkInvoices({ showErrors = false, groupIndexes = null } = {}) {
   if (!validateBulkInvoiceGroups(showErrors, groupIndexes)) return [];
-  syncBulkDetailsToCurrent();
+  syncBulkDetailsToCurrent(null, { saveDraft: false });
   const client = state.clients.find((item) => item.id === els.bulkClientSelect.value);
   if (!client) {
     if (showErrors) window.alert("Select a saved client before continuing.");
@@ -11871,17 +11890,21 @@ function renderBulkRows() {
 
 async function generateBulkInvoices() {
   if (invoiceSaveInProgress) return;
-  const invoices = buildBulkInvoices({ showErrors: true });
-  if (!invoices.length) return;
   invoiceSaveInProgress = true;
-  const groups = state.bulkInvoiceGroups.map(group => ({
-    group, id:group.invoiceId, signature:bulkDownloadInputSignature(group)
-  }));
   const saveButtons = [els.generateBulk, els.bulkSaveAll].filter(Boolean);
-  saveButtons.forEach(button => {button.disabled=true;button.setAttribute("aria-busy", "true");});
-  showInvoiceSaveNotice("Saving all invoices…", "working");
   let confirmed = false;
   try {
+    saveButtons.forEach(button => {button.disabled=true;button.setAttribute("aria-busy", "true");});
+    showInvoiceSaveNotice("Checking invoice details…", "working");
+    const invoices = buildBulkInvoices({ showErrors: true });
+    if (!invoices.length) {
+      showInvoiceSaveNotice("Check the highlighted fields and required invoice details before saving.", "error");
+      return;
+    }
+    const groups = state.bulkInvoiceGroups.map(group => ({
+      group, id:group.invoiceId, signature:bulkDownloadInputSignature(group)
+    }));
+    showInvoiceSaveNotice(`Saving ${invoices.length} invoices…`, "working");
     const mergeBatch = list => {
       const merged = list.slice();
       for (const invoice of invoices) {

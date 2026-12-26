@@ -182,3 +182,56 @@ test('autosave during a bulk upload retains the confirmed batch and the newer dr
   assert.equal(writes[1].bulkInvoiceGroups[0].meta.invoiceNumber,'edited');
   assert.equal(context.savedBulkDownloadInvoices().length,0);
 });
+
+function largeBatch() {
+  const env = setup();
+  const {context,state,els} = env;
+  const values = {
+    invoiceNumber: Array.from({length:48},(_,i)=>String(415000+i)).join('\n'),
+    orderDate: Array(48).fill('06-15-2026').join('\n'),
+    taxRate: '',
+    shippingAmount: Array(48).fill('26.16').join('\n')
+  };
+  state.current.templateId = els.bulkTemplateSelect.value = 'yiwuoudiya';
+  state.bulkInvoiceGroups = Array.from({length:48},(_,i)=>({
+    meta:{taxRate:0}, rows:Array.from({length:i<8?10:11},()=>({product:'Test',qty:1,unit:1}))
+  }));
+  Object.assign(els,{
+    bulkCardType:{value:'Visa'},bulkCardLast4:{value:''},bulkApplyAllLists:{textContent:'Apply All Lists'},
+    bulkBatchFieldGrid:{querySelector:q=>({value:values[q.split('"')[1]]})},
+    generateBulk:button(),bulkSaveAll:button()
+  });
+  const writes = [];
+  Object.assign(context,{
+    setTimeout(){}, syncBulkDetailsFromCurrent(){}, applyClientToCurrent(){},
+    getBulkInvoiceFieldDefinitions:()=>Object.keys(values).map((key,i)=>({key,type:['text','date','number','number'][i],required:true})),
+    localStorage:{setItem(){throw Object.assign(Error('Cache full'),{name:'QuotaExceededError'})}},
+    window:{InvoiceCloud:{currentUser:{},saveStorage:async (_,data,id,immediate)=>{if(immediate)writes.push(data)}}}
+  });
+  for(const [a,b] of [['function persist(','function seedDefaultInvoice('],['function syncBulkDetailsToCurrent(','function setBuilderStage('],['function normalizeBulkListValue(','function handleCsvUpload('],['async function generateBulkInvoices(','function downloadSampleCsv(']])vm.runInContext(slice(a,b),context);
+  return {...env,values,writes};
+}
+
+test('Apply All and Save All handle 48 Yiwu invoices and 520 rows with full browser storage',async()=>{
+  const {state,context,writes,messages}=largeBatch();
+  let renders=0;
+  context.renderBulkInvoiceForms=()=>renders++;
+  context.applyAllBulkFieldLists();
+  assert.equal(renders,1);
+  assert.equal(state.bulkInvoiceGroups[47].meta.invoiceNumber,'415047');
+  assert.equal(state.bulkInvoiceGroups[47].meta.orderDate,'2026-06-15');
+  assert.equal(state.bulkInvoiceGroups[47].meta.shippingAmount,26.16);
+  await context.generateBulkInvoices();
+  assert.equal(writes.length,1);
+  assert.equal(writes[0].invoices.length,48);
+  assert.equal(writes[0].invoices.flatMap(i=>i.items).length,520);
+  assert.equal(context.savedBulkDownloadInvoices().length,48);
+  assert.match(messages.at(-1),/saved to your account/i);
+});
+
+test('Save All reports missing fields immediately before upload',async()=>{
+  const {context,messages,writes}=largeBatch();
+  await context.generateBulkInvoices();
+  assert.equal(writes.length,0);
+  assert.match(messages.at(-1),/required|highlighted/i);
+});
