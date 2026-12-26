@@ -9367,6 +9367,11 @@ async function createCombinedBulkPdf(invoices, targetBytes = 0) {
 
     for (let invoiceIndex = 0; invoiceIndex < invoices.length; invoiceIndex += 1) {
       const invoice = invoices[invoiceIndex];
+      if (invoices.length > 1) {
+        const button = targetBytes ? els.bulkDownload5mb : els.bulkDownloadAll;
+        button.textContent = `Preparing invoice ${invoiceIndex + 1} of ${invoices.length}…`;
+        await new Promise(resolve => setTimeout(resolve, 16));
+      }
       state.current = cloneInvoice(invoice);
       applyCurrentToForm();
       renderItems();
@@ -9404,6 +9409,9 @@ async function createCombinedBulkPdf(invoices, targetBytes = 0) {
           const canvas = await window.html2canvas(target, {
             backgroundColor: "#ffffff",
             scale: (isLuxurySouqExport || isZoroExport || isPoundExport || isBestwayExport || isJustmaeExport) ? Math.max(4, settings.scale) : settings.scale,
+            // Keep the stylesheet head and the mounted invoice, excluding the editor and its product grid.
+            ignoreElements: element => element.parentElement === document.body &&
+              element !== exportStage && !element.matches("style, link[rel=stylesheet]"),
             onclone: prepareInvoiceExportClone,
             useCORS: true,
             allowTaint: true,
@@ -9422,6 +9430,7 @@ async function createCombinedBulkPdf(invoices, targetBytes = 0) {
           const usesLosslessImage = isLuxurySouqExport || isZoroExport || isPoundExport || isBestwayExport || isJustmaeExport;
           const imageFormat = usesLosslessImage ? "PNG" : "JPEG";
           const imageData = usesLosslessImage ? canvas.toDataURL("image/png") : canvas.toDataURL("image/jpeg", settings.quality);
+          canvas.width = canvas.height = 0;
           pdf.addImage(imageData, imageFormat, (pageWidth - width) / 2, 0, width, height, undefined, usesLosslessImage ? undefined : "FAST");
           pageCount += 1;
         }
